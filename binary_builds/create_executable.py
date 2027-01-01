@@ -10,5 +10,5 @@ PyInstaller.__main__.run([
     '--noconsole',
     '--noconfirm',
     '--icon=%s' % os.path.join('assets', 'icon.ico'),
-    os.path.join('obfuscated', 'siteVisitor.pyw'),
+    os.path.join('..', 'siteVisitor.py'),
 ])

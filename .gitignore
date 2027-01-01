@@ -9,3 +9,12 @@ binary_builds/Releases/
 *.pyc
 .idea/workspace.xml
 bin/LICENSE.chromedriver
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

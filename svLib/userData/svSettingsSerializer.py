@@ -1,4 +1,5 @@
 import re
+import json
 from pydoc import locate
 
 from dicttoxml import dicttoxml
@@ -76,6 +77,26 @@ def parseUserXMLFile(file_path):
         svLogger.log_error('Reading data from the config file failed somehow:', e)
 
     return dictionary
+
+
+def parseUserJSONFile(file_path):
+    try:
+        with open(file_path, 'r', encoding='utf-8') as config_file:
+            value = json.load(config_file)
+            return value if isinstance(value, dict) else None
+    except FileNotFoundError:
+        return None
+    except Exception as e:
+        svLogger.log_error('Reading JSON data from the config file failed:', e)
+        return None
+
+
+def serializeUserJSONFile(file_path, value):
+    try:
+        with open(file_path, 'w', encoding='utf-8') as json_file:
+            json.dump(value, json_file, indent=2, sort_keys=True)
+    except Exception as e:
+        svLogger.log_error('Saving JSON config to a file failed somehow:', e)
 
 
 def convert_od_field(od_field):

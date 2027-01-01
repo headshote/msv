@@ -110,7 +110,11 @@ def load_options(options_viewmodel: OptionsTabViewModel, user_scripts_viewmodel:
         os.path.join(program_data_folder, "userconfig", "resolutions.cfg")
     )
 
-    new_settings: dict = svSettingsSerializer.parseUserXMLFile(os.path.join(program_data_folder, "userconfig", "config.xml"))
+    json_config_path = os.path.join(program_data_folder, "userconfig", "config.json")
+    xml_config_path = os.path.join(program_data_folder, "userconfig", "config.xml")
+    new_settings: dict = svSettingsSerializer.parseUserJSONFile(json_config_path)
+    if new_settings is None:
+        new_settings = svSettingsSerializer.parseUserXMLFile(xml_config_path)
 
     try:
         if old_resolutions is not None and \
@@ -186,7 +190,10 @@ def save_options(options_viewmodel: OptionsTabViewModel, user_scripts_viewmodel:
     svLib.agent.set_user_scripts(user_scripts)
 
     # dumps the saves into configfile
-    svSettingsSerializer.serializeUserXMLFile(os.path.join(program_data_folder, "userconfig", "config.xml"), user_data)
+    svSettingsSerializer.serializeUserJSONFile(
+        os.path.join(program_data_folder, "userconfig", "config.json"),
+        user_data,
+    )
 
     # dumps the userscripts into configfile
     svSettingsSerializer.serializeScriptsFile(os.path.join(program_data_folder, "userconfig", "userscripts.cfg"), user_scripts)

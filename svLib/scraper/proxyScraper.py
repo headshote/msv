@@ -81,12 +81,9 @@ class ProxyScraper:
             return seleniumHelpers.createHeadlessChromeDriver()
         except Exception as e:
             try:
-                return seleniumHelpers.createPhantomJsDriver()
+                return seleniumHelpers.createHeadlessFirefoxDriver()
             except Exception as e:
-                try:
-                    return seleniumHelpers.createHeadlessFirefoxDriver()
-                except Exception as e:
-                    return None
+                return None
 
     def kill(self):
         if self.alive:

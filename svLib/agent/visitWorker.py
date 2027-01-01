@@ -14,9 +14,7 @@ from selenium import webdriver
 
 from selenium.common.exceptions import TimeoutException, WebDriverException, ElementNotInteractableException, \
     ElementClickInterceptedException, StaleElementReferenceException
-from selenium.webdriver import DesiredCapabilities
 from selenium.webdriver.common.by import By
-from selenium.webdriver.firefox.firefox_binary import FirefoxBinary
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.wait import WebDriverWait
@@ -127,12 +125,16 @@ class VisitWorker:
                 self.set_wait_interval(self.agent_settings.sva_timeout_interval)
 
                 if self.browser_type != globalConstants.BR_FX:
-                    seleniumHelpers.click_element(self.driver, self.driver.find_element_by_link_text(
-                        'MassSiteVisitorInternalRedirectLink'))
+                    seleniumHelpers.click_element(
+                        self.driver,
+                        self.driver.find_element(By.LINK_TEXT, 'MassSiteVisitorInternalRedirectLink')
+                    )
                 else:
                     with self.wait_for_page_load(self.agent_settings.sva_timeout_interval):
-                        seleniumHelpers.click_element(self.driver, self.driver.find_element_by_link_text(
-                            'MassSiteVisitorInternalRedirectLink'))
+                        seleniumHelpers.click_element(
+                            self.driver,
+                            self.driver.find_element(By.LINK_TEXT, 'MassSiteVisitorInternalRedirectLink')
+                        )
             else:
                 # just normally get the page, referrer will only be set in http headers, not available in the js DOM
                 # (like for goog analytics)
@@ -215,28 +217,36 @@ class VisitWorker:
 
         try:
             options = webdriver.ChromeOptions()
-            capabilities = dict(DesiredCapabilities.CHROME)
-
             if proxy_type is not None:  # socks 4/5 proxy
                 proxy_arg = ("--proxy-server=%s://" % proxy_type) + proxy_addr
                 options.add_argument(proxy_arg)
             else:  # http proxy
-                capabilities['proxy'] = {
+                options.set_capability('proxy', {
                     'httpProxy': proxy_addr,
                     'sslProxy': proxy_addr,
                     'proxyType': "MANUAL",
                     'autodetect': False,
                     'noProxy': None,
-                }
+                })
 
-            self.driver = seleniumHelpers.createHeadlessChromeDriver(capabilities, options, True)
+            self.driver = seleniumHelpers.createHeadlessChromeDriver(options=options, uses_proxy=True)
         except Exception as e:
             try:
-                profile = webdriver.FirefoxProfile()
-
-                self.set_up_ff_proxy(proxy_addr, proxy_type, profile)
-
-                self.driver = seleniumHelpers.createHeadlessFirefoxDriver(profile)
+                options = FirefoxOptions()
+                options.add_argument("--headless")
+                options.set_preference("network.proxy.type", 1)
+                proxy_ip, proxy_port = proxy_addr.split(':', 1)
+                if proxy_type is None:
+                    options.set_preference("network.proxy.http", proxy_ip)
+                    options.set_preference("network.proxy.http_port", int(proxy_port))
+                    options.set_preference("network.proxy.ssl", proxy_ip)
+                    options.set_preference("network.proxy.ssl_port", int(proxy_port))
+                else:
+                    options.set_preference("network.proxy.socks", proxy_ip)
+                    options.set_preference("network.proxy.socks_port", int(proxy_port))
+                    options.set_preference("network.proxy.socks_version", int(proxy_type[-1]))
+                    options.set_preference("network.proxy.socks_remote_dns", True)
+                self.driver = webdriver.Firefox(options=options)
             except Exception as e:
                 svLogger.log_error("Testing proxy failed, couldn't start a driver", e)
                 return
@@ -291,11 +301,7 @@ class VisitWorker:
 
     def create_webdriver(self, proxy_addr, proxy_type, user_name, password):
         try:
-            if self.browser_type == globalConstants.BR_PJS:
-                self.setup_phantomjs(self.agent_settings.sva_browser_paths[self.browser_type], self.referrer,
-                                     self.user_agent, proxy_addr,
-                                     proxy_type, user_name, password)
-            elif self.browser_type == globalConstants.BR_FX:
+            if self.browser_type == globalConstants.BR_FX:
 
                 self.setup_firefox(self.agent_settings.sva_browser_paths[self.browser_type], self.referrer,
                                    self.user_agent, proxy_addr,
@@ -323,12 +329,11 @@ class VisitWorker:
 
     def setup_chrome(self, browser_path, referrer, user_agent, proxy_addr, proxy_type, usrname, password):
         options = webdriver.ChromeOptions()
-        capabilities = dict(DesiredCapabilities.CHROME)
 
         proxy_available = proxy_addr is not None
 
         if self.agent_settings.sva_headless_mode:
-            options.add_argument("--headless")
+            options.add_argument("--headless=new")
             if not proxy_available:
                 # for headless chrome to load page with a normal speed, instead of like 2 mins per page
                 # https://github.com/Codeception/CodeceptJS/issues/561#issuecomment-373666779
@@ -356,13 +361,13 @@ class VisitWorker:
                     proxy_arg = ("--proxy-server=%s://" % proxy_type) + proxy_addr
                     options.add_argument(proxy_arg)
                 else:  # http proxy
-                    capabilities['proxy'] = {
+                    options.set_capability('proxy', {
                         'httpProxy': proxy_addr,
                         'sslProxy': proxy_addr,
                         'proxyType': "MANUAL",
                         'autodetect': False,
                         'noProxy': None,
-                    }
+                    })
         options.add_argument("--mute-audio")
         options.add_argument("--ignore-certificate-errors")
         options.add_argument("--disable-extensions-file-access-check")
@@ -388,15 +393,13 @@ class VisitWorker:
             options.add_extension('bin/similarweb_6_8_1_0.crx')
 
         if browser_path != '':
-            capabilities['chrome.binary'] = browser_path
             options.binary_location = browser_path
 
         # driver is created here
         try:
             self.agent_settings.chrome_start_semaphore.acquire()
             if self.alive:
-                self.driver = webdriver.Chrome(executable_path=globalConstants.CHROMEDRIVER_PATH,
-                                               desired_capabilities=capabilities, chrome_options=options)
+                self.driver = webdriver.Chrome(options=options)
         except Exception as e:
             raise e
         finally:
@@ -424,57 +427,38 @@ class VisitWorker:
                     svLogger.log_error("Failed to configure the sIMILARWEB extension ", e)
 
     def setup_firefox(self, browser_path, referrer, user_agent, proxy_addr, proxy_type, username, password):
-        profile = webdriver.FirefoxProfile()
-        firefox_capabilities = DesiredCapabilities.FIREFOX
         firefox_options = FirefoxOptions()
 
         if self.agent_settings.sva_headless_mode:
             firefox_options.add_argument("--headless")
 
         if not self.agent_settings.images_enabled:
-            profile.set_preference('permissions.default.image', 2)
+            firefox_options.set_preference('permissions.default.image', 2)
 
-        self.set_up_ff_proxy(proxy_addr, proxy_type, profile)
+        self.set_up_ff_proxy(proxy_addr, proxy_type, firefox_options)
 
-        profile.set_preference("media.volume_scale", "0.0")
-        profile.set_preference("extensions.legacy.enabled", "true")
-        profile.set_preference("xpinstall.signatures.required", "false")
-        profile.set_preference("xpinstall.whitelist.required", "false")
-        profile.set_preference("privacy.trackingprotection.enabled", "true")
-        profile.set_preference("privacy.trackingprotection.fingerprinting.enabled", "true")
-        profile.set_preference("privacy.trackingprotection.pbmode.enabled", "true")
-        profile.set_preference("dom.webdriver.enabled", False)
-        profile.set_preference("useAutomationExtension", False)
-        profile.DEFAULT_PREFERENCES['frozen']["extensions.legacy.enabled"] = True
+        firefox_options.set_preference("media.volume_scale", "0.0")
+        firefox_options.set_preference("privacy.trackingprotection.enabled", "true")
+        firefox_options.set_preference("privacy.trackingprotection.fingerprinting.enabled", "true")
+        firefox_options.set_preference("privacy.trackingprotection.pbmode.enabled", "true")
+        firefox_options.set_preference("dom.webdriver.enabled", False)
 
         if user_agent is not None and user_agent != '':
-            profile.set_preference("general.useragent.override", user_agent)
+            firefox_options.set_preference("general.useragent.override", user_agent)
 
-        firefox_capabilities['marionette'] = True
-        firefox_capabilities['firefox_profile'] = profile.encoded
-        firefox_binary = None
-        if browser_path != '':
-            firefox_binary = FirefoxBinary(browser_path)
-
-        # this will be used to select geckodriver properly
-        geckodriver = 'bin/geckodriver.exe'
-
-        os.environ["webdriver.gecko.driver"] = geckodriver
+        if browser_path:
+            firefox_options.binary_location = browser_path
 
         if self.agent_settings.sva_timeout_interval:
             locale = self.choose_random_locale()
             if locale:
-                profile.set_preference("intl.accept_languages", locale)
+                firefox_options.set_preference("intl.accept_languages", locale)
 
         # create the driver
         try:
             self.agent_settings.firefox_start_semaphore.acquire()
             if self.alive:
-                self.driver = webdriver.Firefox(executable_path=geckodriver, firefox_profile=profile,
-                                                capabilities=firefox_capabilities,
-                                                firefox_options=firefox_options, firefox_binary=firefox_binary,
-                                                log_path=os.path.join(svSettings.program_data_folder, 'logs',
-                                                                      'geckodriver.log'))
+                self.driver = webdriver.Firefox(options=firefox_options)
         except Exception as e:
             raise e
         finally:
@@ -508,42 +492,15 @@ class VisitWorker:
                 profile.set_preference('network.proxy.socks_version', int(proxy_type[-1]))
                 profile.set_preference('network.proxy.socks_remote_dns', True)
 
-    def setup_phantomjs(self, browser_path, referrer, user_agent, proxy_addr, proxy_type, user_name, password):
-        # use agent and referrer is in the desired capabilities
-        dcap = dict(DesiredCapabilities.PHANTOMJS)
-        if referrer is not None and referrer != '':
-            dcap["phantomjs.page.customHeaders.Referer"] = (referrer)
-            dcap["phantomjs.page.customHeaders.Upgrade-Insecure-Requests"] = ('1')
-        if self.agent_settings.sva_timeout_interval:
-            locale = self.choose_random_locale()
-            dcap["phantomjs.page.customHeaders.Accept-Language"] = locale
-        if user_agent is not None and user_agent != '':
-            dcap["phantomjs.page.settings.userAgent"] = (user_agent)
-
-        service_args = ['--config=cfg/phantomjs_config.json']
-
-        if not self.agent_settings.images_enabled:
-            service_args.append('--load-images=no')
-        else:
-            service_args.append('--load-images=yes')
-
-        if proxy_addr is not None:
-            service_args.append('--proxy=' + proxy_addr)
-        if proxy_type is not None:
-            service_args.append('--proxy-type=' + proxy_type)
-        if user_name is not None and password is not None:
-            service_args.append('--proxy-auth=' + user_name + ':' + password)
-
-        self.driver = webdriver.PhantomJS(browser_path, desired_capabilities=dcap, service_args=service_args,
-                                          service_log_path=os.path.join(svSettings.program_data_folder, 'logs',
-                                                                        'ghostdriver.log'))
-
     # Will append the parsed proxy data, if the service args aray is provided
     def parse_proxy_str(self, proxy_string):
         proxy_addr = proxy_type = username = password = None
 
         try:
-            proxy_addr = re.findall(r'(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9]{1,3}:\d{1,6}', proxy_string)[0]
+            proxy_addr = re.findall(
+                r'(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9-]+):\d{1,5}',
+                proxy_string,
+            )[0]
         except Exception as e:
             svLogger.log_error('Proxy string', proxy_string,
                                "is incorrect, no IP found, format: 127.0.0.1:8080 socks5 u:username p:password, with 127.0.0.1:8080 the only mandatory part",
@@ -569,11 +526,11 @@ class VisitWorker:
 
         self.set_wait_interval(5)
 
-        root_html = self.driver.find_element_by_xpath("//html")
+        root_html = self.driver.find_element(By.XPATH, "//html")
 
         try:
-            main_error_div = root_html.find_element_by_xpath("//div[@id='main-frame-error'][@class='interstitial-wrapper']")
-            error_type_div = main_error_div.find_element_by_xpath("//div[@jscontent='errorCode'][@class='error-code']")
+            main_error_div = root_html.find_element(By.XPATH, "//div[@id='main-frame-error'][@class='interstitial-wrapper']")
+            error_type_div = main_error_div.find_element(By.XPATH, "//div[@jscontent='errorCode'][@class='error-code']")
             print(error_type_div)
         except TimeoutException as e:
             if "Timed out receiving message from renderer" in e.msg:
@@ -589,7 +546,7 @@ class VisitWorker:
     # doesn't even consider waiting for page to load, like in case of get()
     @contextmanager
     def wait_for_page_load(self, timeout):
-        old_page = self.driver.find_element_by_tag_name('html')
+        old_page = self.driver.find_element(By.TAG_NAME, 'html')
 
         yield
 
@@ -715,7 +672,7 @@ class VisitWorker:
                 # in case element is in some inner iframe, switch the context
                 if iframe_type != globalConstants.NO_IFRAME:
                     try:
-                        iframe = self.driver.find_element_by_xpath(
+                        iframe = self.driver.find_element(By.XPATH,
                             "//iframe[@" + iframe_type + "='" + iframe_value + "']"
                         )
                         self.driver.switch_to.frame(frame_reference=iframe)
@@ -730,11 +687,11 @@ class VisitWorker:
                 if script_search_type == globalConstants.TXT_CONTAINS:
                     try:
                         if script_attr_name == globalConstants.TXT_SEARCH_BY_TEXT:
-                            found_element = self.driver.find_element_by_xpath(
+                            found_element = self.driver.find_element(By.XPATH,
                                 "//" + script_el_name + "[contains(text(), '" + script_value + "')]"
                             )
                         else:
-                            found_element = self.driver.find_element_by_xpath(
+                            found_element = self.driver.find_element(By.XPATH,
                                 "//" + script_el_name + "[contains(normalize-space(@" + script_attr_name + "), '" + script_value + "')]"
                             )
                     except Exception as e:
@@ -745,11 +702,11 @@ class VisitWorker:
                 elif script_search_type == globalConstants.TXT_EQUALS:
                     try:
                         if script_attr_name == globalConstants.TXT_SEARCH_BY_TEXT:
-                            found_element = self.driver.find_element_by_xpath(
+                            found_element = self.driver.find_element(By.XPATH,
                                 "//" + script_el_name + "[text() ='" + script_value + "']"
                             )
                         else:
-                            found_element = self.driver.find_element_by_xpath(
+                            found_element = self.driver.find_element(By.XPATH,
                                 "//" + script_el_name + "[@" + script_attr_name + "='" + script_value + "']"
                             )
                     except Exception as e:
@@ -827,7 +784,7 @@ class VisitWorker:
         else:
             xpath_query = "//a"
 
-        found_elements = self.driver.find_elements_by_xpath(xpath_query)
+        found_elements = self.driver.find_elements(By.XPATH, xpath_query)
 
         svLogger.log_event("Attempting to click on a random link, " + self.agent_settings.click_link_type +
                            " in url: " + self.driver.current_url)
@@ -924,8 +881,6 @@ class VisitWorker:
                         self.driver.get(parsed_url.scheme + "://" + parsed_url.hostname + "/")
                         cookie_found = True
 
-                    if self.browser_type == globalConstants.BR_PJS:
-                        cookie["domain"] = "." + cookie_domain
                     if self.browser_type == globalConstants.BR_CHR or self.browser_type == globalConstants.BR_FX:
                         del cookie["sameSite"]
                     self.driver.add_cookie(cookie)

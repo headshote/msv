@@ -24,7 +24,7 @@ robocopy "..\\bin" "obfuscated\\bin" /MIR
 copy /y "..\\svLib\\globalConstants.py" "obfuscated\\svLib\\"
 copy /y "..\\svLib\\drivers\\undetectedDriver.py" "obfuscated\\svLib\\drivers\\"
 
-pyminifier --obfuscate-variables --obfuscate-builtins --obfuscate-functions --replacement-length=15  ..\siteVisitor.pyw >> obfuscated\siteVisitor.pyw
+pyminifier --obfuscate-variables --obfuscate-builtins --obfuscate-functions --replacement-length=15  ..\siteVisitor.py >> obfuscated\siteVisitor.py
 pyminifier --obfuscate-import-methods --replacement-length=15  ..\svLib\agent\__init__.py >> obfuscated\svLib\agent\__init__.py
 pyminifier --obfuscate-variables --replacement-length=15  ..\svLib\agent\agentScheduler.py >> obfuscated\svLib\agent\agentScheduler.py
 pyminifier --obfuscate-import-methods --replacement-length=15  ..\svLib\agent\agentModel.py >> obfuscated\svLib\agent\agentModel.py

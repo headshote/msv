@@ -4,6 +4,7 @@ import os
 import time
 
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
 
 from svLib.log import svLogger
 from svLib.scraper.siteParser import SiteParser
@@ -80,8 +81,8 @@ class ProxyNovaComParser(SiteParser):
         svLogger.log_event('Got the novaproxy default page', origin_page)
         self.driver.save_screenshot(os.path.join(svSettings.program_data_folder, 'scraps', 'novaproxy1.png'))
 
-        country_selection = self.driver.find_element_by_xpath("//select[@name='proxy_country']")
-        country_options = country_selection.find_elements_by_tag_name("option")
+        country_selection = self.driver.find_element(By.XPATH, "//select[@name='proxy_country']")
+        country_options = country_selection.find_elements(By.TAG_NAME, "option")
 
         for country_option in country_options:
             numbers = re.findall(r'(\d+)', country_option.text)
@@ -105,8 +106,8 @@ class ProxyNovaComParser(SiteParser):
         self.driver.save_screenshot(os.path.join(svSettings.program_data_folder, 'scraps', 'novaproxy2.png'))
 
         # table with the list of proxies, find it
-        table = self.driver.find_element_by_xpath("//table[@id='tbl_proxy_list']")
-        tab_rows = table.find_elements_by_xpath(".//tbody/tr")
+        table = self.driver.find_element(By.XPATH, "//table[@id='tbl_proxy_list']")
+        tab_rows = table.find_elements(By.XPATH, ".//tbody/tr")
         # rows with the proxies
         svLogger.log_event('Scraping the proxy table from page ', web_url, 'at novaproxy.com')
 
@@ -114,9 +115,9 @@ class ProxyNovaComParser(SiteParser):
             try:
                 self.driver.implicitly_wait(0)
 
-                ip_col = row.find_element_by_xpath(".//td[1]")
-                port_col = row.find_element_by_xpath(".//td[2]")
-                type_col = row.find_element_by_xpath(".//td[7]")
+                ip_col = row.find_element(By.XPATH, ".//td[1]")
+                port_col = row.find_element(By.XPATH, ".//td[2]")
+                type_col = row.find_element(By.XPATH, ".//td[7]")
 
                 proxy_addr = str(ip_col.text) + ":" + str(port_col.text)
 

@@ -77,7 +77,6 @@ class MainTab:
                        [globalConstants.MAIN_TAB_BROWSER_HINT_1,
                         globalConstants.MAIN_TAB_BROWSER_HINT_2], 45, 2)
         self.browsers_rad_btns = [
-            Radiobutton(self.top_switch_frame, text=globalConstants.BR_PJS, value=globalConstants.BR_PJS),
             Radiobutton(self.top_switch_frame, text=globalConstants.BR_CHR, value=globalConstants.BR_CHR),
             Radiobutton(self.top_switch_frame, text=globalConstants.BR_FX, value=globalConstants.BR_FX)
         ]

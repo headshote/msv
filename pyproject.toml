@@ -1,0 +1,44 @@
+[project]
+name = "mass-site-visitor"
+version = "2.5.0"
+description = "Cross-platform desktop browser automation and proxy testing utility"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = [
+    "selenium>=4.27,<5",
+    "beautifulsoup4>=4.12,<5",
+    "requests>=2.32,<3",
+    "psutil>=6.1,<7",
+    "xmltodict>=0.14,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9",
+    "pytest-cov>=6,<7",
+    "ruff>=0.8,<1",
+]
+build = [
+    "pyinstaller>=6.11,<7",
+]
+
+[project.scripts]
+mass-site-visitor = "siteVisitor:main"
+
+[tool.setuptools]
+py-modules = ["siteVisitor"]
+
+[tool.setuptools.packages.find]
+include = ["svLib*", "dicttoxml*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
