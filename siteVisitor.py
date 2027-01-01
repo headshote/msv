@@ -1,25 +1,16 @@
 import subprocess
 import threading
 import webbrowser
-
 import os
+import sys
 
 from svLib import globalConstants, agent
 from svLib.agent.visitWorker import VisitWorker
-from svLib.drivers import undetectedDriver
-from svLib.drivers import driverUpdater
 from svLib.gui import mainWindow
 from svLib.log import svLogger
 import svLib.scraper
 from svLib.userData import svSettings
 from svLib.viewModel.mainWindowViewModel import MainWindowViewModel
-
-
-def patch_selenium_and_chromedriver(patch_selenium=True):
-    undetectedDriver.install(executable_path=globalConstants.CHROMEDRIVER_PATH, patch_selenium=patch_selenium)
-
-
-patch_selenium_and_chromedriver()
 
 # For data exchange with visitor threads
 sv_sp_sem = threading.Semaphore(1)
@@ -88,8 +79,8 @@ def on_frame_update():
 
 # update drivers btn click
 def on_update_drivers_click():
-    driverUpdater.start_updates_async("bin")
-    driverUpdater.updates_finished_callback = lambda: patch_selenium_and_chromedriver(False)
+    webbrowser.open_new("https://googlechromelabs.github.io/chrome-for-testing/")
+    webbrowser.open_new("https://github.com/mozilla/geckodriver/releases")
 
 
 # start btn click
@@ -183,7 +174,12 @@ def on_options_reset_default():
 
 def onSnapshotsFolderOpen():
     target_folder = os.path.join(svSettings.program_data_folder, 'visits')
-    subprocess.Popen('explorer "%s"' % target_folder)
+    if os.name == 'nt':
+        os.startfile(target_folder)
+    elif sys.platform == 'darwin':
+        subprocess.Popen(['open', target_folder])
+    else:
+        subprocess.Popen(['xdg-open', target_folder])
 
 
 def onThirdPartyDownloadClicked(event):
@@ -339,7 +335,9 @@ def checkoutWorkStatus():
 ##############################
 # Entry point
 ##############################
-if __name__ == "__main__":
+def main():
+    global sv_main_window, sv_main_window_model
+
     # initialize all the objects and whatnot
     sv_main_window = mainWindow.MainWindow(b_start_callback=on_start,
                                            b_stop_callback=on_stop,
@@ -398,3 +396,7 @@ if __name__ == "__main__":
     # may not be running
     agent.purge_visits(True)
     svLib.scraper.stop_gathering()
+
+
+if __name__ == "__main__":
+    main()

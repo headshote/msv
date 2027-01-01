@@ -3,10 +3,10 @@ import os
 import selenium
 import selenium.webdriver
 from selenium.common.exceptions import NoSuchElementException
-from selenium.webdriver import DesiredCapabilities
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.firefox.options import Options as FfOptions
 from selenium.webdriver.remote.webelement import WebElement
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.wait import WebDriverWait
 
@@ -16,7 +16,7 @@ from svLib import globalConstants
 
 def page_has_loaded(driver, old_page, old_url):
     try:
-        new_page = driver.find_element_by_tag_name('html')
+        new_page = driver.find_element(By.TAG_NAME, 'html')
         return (new_page.id != old_page.id) or (driver.current_url != old_url)
     except NoSuchElementException:
         return False
@@ -37,17 +37,6 @@ def click_element(driver, element: WebElement):
     element.click()
 
 
-def createPhantomJsDriver():
-    dcap = dict(DesiredCapabilities.PHANTOMJS)
-    dcap["phantomjs.page.settings.userAgent"] = (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.70 Safari/537.36"
-    )
-    service_args = ['--ignore-ssl-errors=true', '--ssl-protocol=any', '--web-security=false']
-    return selenium.webdriver.PhantomJS("bin/phantomjs.exe", desired_capabilities=dcap, service_args=service_args,
-                                               service_log_path=os.path.join(svSettings.program_data_folder, 'logs',
-                                                                             'ghostdriver.log'))
-
-
 def createHeadlessChromeDriver(d_cap=None, options=None, uses_proxy=False):
     if options is None:
         chrome_options = ChromeOptions()
@@ -58,7 +47,7 @@ def createHeadlessChromeDriver(d_cap=None, options=None, uses_proxy=False):
             chrome_options.add_argument("--proxy-bypass-list=*")
     else:
         chrome_options = options
-    chrome_options.add_argument("--headless")
+    chrome_options.add_argument("--headless=new")
     chrome_options.add_argument("--mute-audio")
     chrome_options.add_argument("--ignore-certificate-errors")
     chrome_options.add_argument("--disable-extensions-file-access-check")
@@ -75,22 +64,21 @@ def createHeadlessChromeDriver(d_cap=None, options=None, uses_proxy=False):
     chrome_options.add_argument("--disable-gpu")
     chrome_options.add_argument("--autoplay-policy=no-user-gesture-required")
 
-    if d_cap is None:
-        caps = DesiredCapabilities().CHROME
-        caps["pageLoadStrategy"] = "eager"
-    d_cap['acceptSslCerts'] = True
+    if d_cap is not None:
+        for key, value in d_cap.items():
+            chrome_options.set_capability(key, value)
+    chrome_options.set_capability("pageLoadStrategy", "eager")
+    chrome_options.set_capability("acceptInsecureCerts", True)
 
-    driver = selenium.webdriver.Chrome(executable_path=globalConstants.CHROMEDRIVER_PATH, chrome_options=chrome_options,
-                                       desired_capabilities=d_cap)
+    driver = selenium.webdriver.Chrome(options=chrome_options)
     return driver
 
 
 def createHeadlessFirefoxDriver(profile=None, proxy=None):
     options = FfOptions()
     options.add_argument("--headless")
-    geckodriver = 'bin/geckodriver.exe'
-    os.environ["webdriver.gecko.driver"] = geckodriver
-    return selenium.webdriver.Firefox(firefox_options=options,
-                                      executable_path=geckodriver,
-                                      firefox_profile=profile,
-                                      proxy=proxy)
+    if profile is not None:
+        options.profile = profile
+    if proxy is not None:
+        options.set_capability("proxy", proxy)
+    return selenium.webdriver.Firefox(options=options)

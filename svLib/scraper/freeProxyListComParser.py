@@ -2,6 +2,7 @@ import time
 import os
 
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
 
 from svLib.log import svLogger
 from svLib.scraper.siteParser import SiteParser
@@ -86,9 +87,9 @@ class FreeProxyListComParser(SiteParser):
                 return
 
             # table with the list of proxies, find it
-            table = self.driver.find_element_by_xpath("//section[@id='list']//table")
+            table = self.driver.find_element(By.XPATH, "//section[@id='list']//table")
             self.driver.implicitly_wait(0)
-            tab_rows = table.find_elements_by_xpath(".//tbody/tr")
+            tab_rows = table.find_elements(By.XPATH, ".//tbody/tr")
 
             svLogger.log_event('Scraping the proxy table from page index', curr_page_num, 'at free-proxy-list.net')
             self.driver.save_screenshot(os.path.join(svSettings.program_data_folder, 'scraps', 'free-proxy-list2.png'))
@@ -96,10 +97,10 @@ class FreeProxyListComParser(SiteParser):
             # rows with the proxies
             for row in tab_rows:
                 try:
-                    ip_col = row.find_element_by_xpath(".//td[1]")
-                    port_col = row.find_element_by_xpath(".//td[2]")
-                    country_code_col = row.find_element_by_xpath(".//td[3]")
-                    proxy_type_col = row.find_element_by_xpath(".//td[5]")
+                    ip_col = row.find_element(By.XPATH, ".//td[1]")
+                    port_col = row.find_element(By.XPATH, ".//td[2]")
+                    country_code_col = row.find_element(By.XPATH, ".//td[3]")
+                    proxy_type_col = row.find_element(By.XPATH, ".//td[5]")
 
                     country_code = country_code_col.text
                     proxy_type = proxy_type_col.text
@@ -125,9 +126,9 @@ class FreeProxyListComParser(SiteParser):
 
             # find the navigation links, determine current page
             try:
-                nav_div = self.driver.find_element_by_xpath("//div[@id='proxylisttable_paginate']")
-                next_li = nav_div.find_element_by_xpath(".//li[@id='proxylisttable_next']")
-                next_page_link = next_li.find_element_by_xpath(".//a")
+                nav_div = self.driver.find_element(By.XPATH, "//div[@id='proxylisttable_paginate']")
+                next_li = nav_div.find_element(By.XPATH, ".//li[@id='proxylisttable_next']")
+                next_page_link = next_li.find_element(By.XPATH, ".//a")
                 class_attr = next_li.get_attribute("class")
                 next_is_active = "disabled" not in class_attr
             except:

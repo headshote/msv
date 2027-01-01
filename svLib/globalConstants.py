@@ -1,10 +1,9 @@
-MSV_VERSION = '2.4.1'
+MSV_VERSION = '2.5.0'
 TXT_SEARCH_BY_TEXT = 'TEXTVALUE'
 TXT_NOPROXY = 'NOPROXY'
 TXT_CONTAINS = 'Contains'
 TXT_EQUALS = 'Equals'
 
-BR_PJS = 'PhantomJS'
 BR_FX = 'Firefox'
 BR_CHR = 'Chrome'
 
@@ -101,7 +100,7 @@ OPTIONS_TAB_BROWSER_RES_LIST = "Browser resolutions list (selected randomly at r
 OPTIONS_TAB_PROXY_HEALTH = "Proxy health"
 OPTIONS_TAB_PROXY_TIMEOUT = "Proxy timeout delay, seconds"
 OPTIONS_TAB_PROXY_TIMEOUT_HINT = ("Minimal amount of bytes to consider a successful server response\n"
-                                  "Note: 39 is the default PhantomJS pagesize form an 'empty' document.\n"
+                                  "Note: a very small response can indicate an empty or error page.\n"
                                   "But a proxy server might return an error message as an html page that is 500-1k "
                                   "bytes long.")
 OPTIONS_TAB_MAX_FAILS = ("Maximum amount of fails without successes,\n"
@@ -143,7 +142,7 @@ MAIN_TAB_THREADS_HINT_1 = "The amount of browser sessions"
 MAIN_TAB_THREADS_HINT_2 = "to run in parallel."
 MAIN_TAB_BROWSER = "Browser:"
 MAIN_TAB_BROWSER_HINT_1 = "You MUST have it installed on your PC first"
-MAIN_TAB_BROWSER_HINT_2 = "unless you are using PhantomJS"
+MAIN_TAB_BROWSER_HINT_2 = "Chrome and Firefox are supported."
 MAIN_TAB_FF_NIGHTLY_HINT_2 = "Nightly or Developer Edition preferred"
 MAIN_TAB_UPD_DRIVERS = "Update browser drivers"
 MAIN_TAB_UPD_DRIVERS_HINT_1 = "If you see errors, when launching chrome/firefox, saying"
@@ -231,14 +230,13 @@ ABOUT_TEXT_THIRD_PARTY = "Third party download and info links:"
 third_party_downloads = {
     "Geckodriver (firefox)": "https://github.com/mozilla/geckodriver/releases",
     "Chromedriver": "https://sites.google.com/chromium.org/driver/",
-    "PhantomJS (headless browser)": "http://phantomjs.org/download.html",
     "Popular User Agents": "https://techblog.willshouse.com/2012/01/03/most-common-user-agents/",
     "Locales for different languages": "https://www.metamodpro.com/browser-language-codes",
     "Private Proxies by Luminati (BrightData)": "https://brightdata.grsm.io/msv",
     "Private Proxies by Infatica": "https://dashboard.infatica.io/aff.php?aff=68",
 }
 
-CHROMEDRIVER_PATH = "bin/chromedriver.exe"
+CHROMEDRIVER_PATH = None
 
 COUNTRY_CODES = {
     "AF": "Afghanistan",

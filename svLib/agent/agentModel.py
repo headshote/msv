@@ -11,7 +11,6 @@ class AgentModel:
         # misc fields
         self.sv_proxy_responses: dict = {}
         self.sva_browser_paths: dict = {
-            globalConstants.BR_PJS: 'bin/phantomjs.exe',
             globalConstants.BR_FX: '',
             globalConstants.BR_CHR: '',
         }

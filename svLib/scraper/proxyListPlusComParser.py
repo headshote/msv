@@ -1,6 +1,7 @@
 import os
 
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
 
 from svLib.log import svLogger
 from svLib.scraper.siteParser import SiteParser
@@ -71,9 +72,9 @@ class ProxyListPlusComParser(SiteParser):
                 return
 
             # table with the list of proxies, find it
-            table = self.driver.find_element_by_xpath("//table[2]")
+            table = self.driver.find_element(By.XPATH, "//table[2]")
             self.driver.implicitly_wait(0)
-            tab_rows = table.find_elements_by_xpath(".//tbody/tr")
+            tab_rows = table.find_elements(By.XPATH, ".//tbody/tr")
 
             svLogger.log_event('Scraping the proxy table from page index', curr_page_num, 'at proxylistplus.com')
             self.driver.save_screenshot(os.path.join(svSettings.program_data_folder, 'scraps', 'proxylistplus2.png'))
@@ -81,9 +82,9 @@ class ProxyListPlusComParser(SiteParser):
             # rows with the proxies
             for row in tab_rows:
                 try:
-                    ip_col = row.find_element_by_xpath(".//td[2]")
-                    port_col = row.find_element_by_xpath(".//td[3]")
-                    type_col = row.find_element_by_xpath(".//td[4]")
+                    ip_col = row.find_element(By.XPATH, ".//td[2]")
+                    port_col = row.find_element(By.XPATH, ".//td[3]")
+                    type_col = row.find_element(By.XPATH, ".//td[4]")
                     proxy_type = type_col.text
 
                     is_socks = proxy_type == self.TYPE_SOCKS4 or proxy_type == self.TYPE_SOCKS5
@@ -103,15 +104,15 @@ class ProxyListPlusComParser(SiteParser):
 
             # find the navigation links, determine current page
             try:
-                nav_tab = self.driver.find_element_by_xpath("//table[3]")
-                nav_td = nav_tab.find_element_by_xpath(".//tr[1]")
+                nav_tab = self.driver.find_element(By.XPATH, "//table[3]")
+                nav_td = nav_tab.find_element(By.XPATH, ".//tr[1]")
             except:
                 next_page_link = None
             else:
                 # find the link to the next page (if it exists)
                 curr_page_num += 1
                 try:  # Why couldn't those retards just return None if no element is found, instead of throwing an exception?
-                    next_page_link = nav_td.find_element_by_xpath(
+                    next_page_link = nav_td.find_element(By.XPATH,
                         "//a[contains(text(), '[" + str(curr_page_num) + "]')]")
                 except:
                     next_page_link = None

@@ -5,7 +5,7 @@ block_cipher = None
 
 
 a = Analysis(
-    ['obfuscated\\siteVisitor.pyw'],
+    ['..\\siteVisitor.py'],
     pathex=[],
     binaries=[],
     datas=[],

@@ -13,6 +13,9 @@ class MainWindow:
     def __init__(self, b_start_callback, b_stop_callback, on_frame, third_party_links,
                  on_third_party_download_clicked, on_snapshots_folder_open, update_drivers_command):
         self.root = Tk()
+        style = ttk.Style(self.root)
+        preferred_theme = 'vista' if 'vista' in style.theme_names() else 'clam'
+        style.theme_use(preferred_theme)
         self.root.title(globalConstants.PROGRAM_TITLE)
         self.root.geometry("1130x650+200+20")
 
